@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>EcoWatt – Simulateur de consommation électrique</title>
+    <meta
+      name="claude:search"
+      content="Site web EcoWatt : un simulateur de consommation électrique en ligne. On choisit ses appareils et leurs heures d’utilisation, puis la page estime les kWh par mois, la facture et donne des conseils d’économie, avec une demande de devis gratuit. Style clair vert et bleu, proche d’un simulateur de facture d’électricité."
+    />
+    <style>
+      :root {
+        --bg: #080d18;
+        --card: #111a2b;
+        --text: #edf4ff;
+        --muted: #a8b7ce;
+        --brand: #2785ff;
+        --brand2: #1558b0;
+        --accent: #59b7ff;
+        --line: #263752;
+        --bar: #1b3558;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #080d18;
+          --card: #111a2b;
+          --text: #edf4ff;
+          --muted: #a8b7ce;
+          --brand: #2785ff;
+          --brand2: #79b5ff;
+          --accent: #59b7ff;
+          --line: #263752;
+          --bar: #1b3558;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #080d18;
+        --card: #111a2b;
+        --text: #edf4ff;
+        --muted: #a8b7ce;
+        --brand: #2785ff;
+        --brand2: #79b5ff;
+        --accent: #59b7ff;
+        --line: #263752;
+        --bar: #1b3558;
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial,
+          sans-serif;
+        line-height: 1.5;
+      }
+      header {
+        background: linear-gradient(135deg, #030712, #123d78);
+        color: #fff;
+        padding: 40px 20px;
+        text-align: center;
+        border-bottom: 1px solid #2785ff;
+      }
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 2rem;
+      }
+      header p {
+        margin: 0;
+        opacity: 0.95;
+      }
+      .logo {
+        font-size: 2.4rem;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 1.25rem;
+        color: var(--brand2);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 520px;
+      }
+      th,
+      td {
+        padding: 8px 6px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.95rem;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      input[type="number"],
+      input[type="email"],
+      input[type="text"] {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 1rem;
+      }
+      td input[type="number"] {
+        width: 80px;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: end;
+        margin-top: 14px;
+      }
+      .row label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      button {
+        background: var(--brand);
+        color: #fff;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 22px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--brand2);
+        color: #fff;
+      }
+      .res {
+        display: none;
+      }
+      .big {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .kpi {
+        flex: 1;
+        min-width: 180px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px;
+        text-align: center;
+      }
+      .kpi b {
+        display: block;
+        font-size: 1.7rem;
+        color: var(--brand);
+      }
+      .kpi span {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 8px 0;
+        font-size: 0.9rem;
+      }
+      .bar .name {
+        width: 130px;
+        flex: none;
+      }
+      .bar .track {
+        flex: 1;
+        background: var(--bar);
+        border-radius: 6px;
+        height: 14px;
+        overflow: hidden;
+      }
+      .bar .fill {
+        background: var(--brand);
+        height: 100%;
+      }
+      .bar .pct {
+        width: 48px;
+        text-align: right;
+        color: var(--muted);
+      }
+      ul.tips {
+        padding-left: 20px;
+        margin: 8px 0;
+      }
+      .note {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-top: 10px;
+      }
+      .ok {
+        display: none;
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 10px;
+        background: var(--bar);
+        color: var(--text);
+      }
+      footer {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.85rem;
+        padding: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">⚡</div>
+      <h1>EcoWatt</h1>
+      <p>
+        Calculez votre facture d’électricité en 1 minute et découvrez comment la
+        réduire.
+      </p>
+    </header>
+    <main>
+      <section class="card">
+        <h2>Bienvenue sur EcoWatt</h2>
+        <p>
+          EcoWatt est un simulateur pédagogique qui vous aide à comprendre la
+          consommation électrique de votre logement ou de votre petit commerce.
+          Il estime l'énergie utilisée par vos appareils et le coût
+          correspondant à partir des informations que vous saisissez.
+        </p>
+        <div class="info-grid">
+          <div class="info-box">
+            <h3>Comprendre</h3>
+            <p>
+              Identifiez les appareils qui consomment le plus d'électricité.
+            </p>
+          </div>
+          <div class="info-box">
+            <h3>Estimer</h3>
+            <p>
+              Obtenez une estimation journalière, mensuelle et annuelle de votre
+              consommation.
+            </p>
+          </div>
+          <div class="info-box">
+            <h3>Économiser</h3>
+            <p>
+              Découvrez des gestes simples pour mieux maîtriser votre
+              consommation.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>1. Vos appareils</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Appareil</th>
+                <th>Quantité</th>
+                <th>Puissance (W)</th>
+                <th>Heures / jour</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="row">
+          <label
+            >Prix du kWh (DT)<input
+              type="number"
+              id="prix"
+              value="0.3"
+              min="0"
+              step="0.01"
+          /></label>
+          <label
+            >Type de client
+            <select
+              id="type"
+              style="
+                padding: 9px;
+                border-radius: 8px;
+                border: 1px solid var(--line);
+                background: var(--bg);
+                color: var(--text);
+              "
+            >
+              <option>Particulier</option>
+              <option>Petit commerce</option>
+            </select>
+          </label>
+          <button id="calc" type="button">Calculer ma consommation</button>
+        </div>
+        <p class="note">
+          Le prix du kWh est une valeur indicative que vous pouvez modifier
+          selon votre facture.
+        </p>
+      </section>
+
+      <section class="card res" id="res">
+        <h2>2. Votre résultat</h2>
+        <div class="big">
+          <div class="kpi"><b id="kwh">0</b><span>kWh par mois</span></div>
+          <div class="kpi">
+            <b id="fact">0</b><span>DT par mois (estimation)</span>
+          </div>
+        </div>
+        <h2 style="margin-top: 18px">Répartition par appareil</h2>
+        <div id="bars"></div>
+        <h2 style="margin-top: 18px">Nos conseils pour économiser</h2>
+        <ul class="tips" id="tips"></ul>
+        <p class="note">Ce résultat est une estimation et non une garantie.</p>
+      </section>
+
+      <section class="card res" id="devis">
+        <h2>3. Demande de devis – démonstration</h2>
+        <p class="note">
+          Cette partie est illustrative. Le site ne dispose pas de serveur pour
+          recevoir les demandes. N'entrez pas de coordonnées personnelles
+          réelles.
+        </p>
+        <div class="row">
+          <label style="flex: 1; min-width: 220px"
+            >Coordonnée fictive pour tester<input
+              type="text"
+              id="contact"
+              placeholder="exemple@test.tn"
+          /></label>
+          <button id="send" type="button">Recevoir mon devis gratuit</button>
+        </div>
+        <label
+          style="
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: var(--muted);
+          "
+        >
+          <input type="checkbox" id="accord" /> J’accepte d’être contacté et que
+          mes données soient utilisées pour mon devis.
+        </label>
+        <div class="ok" id="ok"></div>
+      </section>
+      <section class="card">
+        <h2>Comment utiliser le simulateur ?</h2>
+        <ol>
+          <li>Indiquez la quantité de chaque appareil.</li>
+          <li>
+            Vérifiez sa puissance en watts (W). Vous pouvez modifier la valeur
+            selon l'étiquette de l'appareil.
+          </li>
+          <li>Indiquez le nombre moyen d'heures d'utilisation par jour.</li>
+          <li>
+            Saisissez le prix du kWh indiqué sur votre facture, puis cliquez sur
+            « Calculer ma consommation ».
+          </li>
+          <li>Consultez les résultats et les conseils proposés.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>Comprendre le calcul</h2>
+        <p>
+          La puissance (W) indique l'énergie utilisée par un appareil à un
+          instant donné. Le kilowattheure (kWh) mesure l'énergie consommée
+          pendant une durée.
+        </p>
+        <div class="formula">
+          Consommation (kWh) = Quantité × Puissance (W) × Heures par jour × 30 ÷
+          1 000
+        </div>
+        <p class="note">
+          Le calcul mensuel utilise un mois conventionnel de 30 jours. Le calcul
+          annuel correspond à 12 mois identiques.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Conseils généraux pour économiser</h2>
+        <ul class="tips">
+          <li>
+            Éteignez les lumières en quittant une pièce et privilégiez les
+            ampoules LED.
+          </li>
+          <li>Évitez de laisser les appareils en veille inutilement.</li>
+          <li>
+            Réglez raisonnablement le climatiseur et nettoyez régulièrement ses
+            filtres.
+          </li>
+          <li>
+            Faites fonctionner le lave-linge lorsque la charge est suffisante et
+            choisissez un programme adapté.
+          </li>
+          <li>
+            Vérifiez l'état des joints du réfrigérateur et évitez d'y introduire
+            des aliments encore chauds.
+          </li>
+        </ul>
+      </section>
+    </main>
+    <footer>
+      EcoWatt – Projet pédagogique de digital marketing | Simulateur indicatif
+    </footer>
+
+    <script>
+      var APP = [
+        ["Climatiseur", 1000, 1, 5],
+        ["Réfrigérateur", 150, 1, 8],
+        ["Chauffe-eau électrique", 1500, 1, 1],
+        ["Lampes LED", 10, 6, 5],
+        ["Lampes classiques", 60, 0, 5],
+        ["Télévision", 100, 1, 4],
+        ["Machine à laver", 500, 1, 1],
+        ["Ordinateur", 60, 1, 4],
+        ["Fer à repasser", 1000, 0, 1],
+      ];
+      var rows = document.getElementById("rows");
+      APP.forEach(function (a, i) {
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" +
+          a[0] +
+          "</td>" +
+          "<td><input type='number' min='0' id='q" +
+          i +
+          "' value='" +
+          a[2] +
+          "'></td>" +
+          "<td><input type='number' min='0' id='w" +
+          i +
+          "' value='" +
+          a[1] +
+          "'></td>" +
+          "<td><input type='number' min='0' max='24' step='0.5' id='h" +
+          i +
+          "' value='" +
+          a[3] +
+          "'></td>";
+        rows.appendChild(tr);
+      });
+      function val(id) {
+        var v = parseFloat(document.getElementById(id).value);
+        return isNaN(v) || v < 0 ? 0 : v;
+      }
+      document.getElementById("calc").addEventListener("click", function () {
+        var list = [],
+          total = 0;
+        APP.forEach(function (a, i) {
+          var kwh = (val("q" + i) * val("w" + i) * val("h" + i) * 30) / 1000;
+          if (kwh > 0) {
+            list.push({ n: a[0], k: kwh });
+            total += kwh;
+          }
+        });
+        list.sort(function (x, y) {
+          return y.k - x.k;
+        });
+        var prix = val("prix");
+        document.getElementById("kwh").textContent = total.toFixed(0);
+        document.getElementById("fact").textContent = (total * prix).toFixed(1);
+        var bars = document.getElementById("bars");
+        bars.innerHTML = "";
+        list.forEach(function (x) {
+          var p = total ? Math.round((x.k / total) * 100) : 0;
+          var d = document.createElement("div");
+          d.className = "bar";
+          d.innerHTML =
+            "<span class='name'>" +
+            x.n +
+            "</span><span class='track'><span class='fill' style='display:block;width:" +
+            p +
+            "%'></span></span><span class='pct'>" +
+            p +
+            "%</span>";
+          bars.appendChild(d);
+        });
+        var tips = document.getElementById("tips");
+        tips.innerHTML = "";
+        var T = [];
+        if (!list.length) {
+          T.push("Ajoutez au moins un appareil pour obtenir des conseils.");
+        } else {
+          var top = list[0].n;
+          if (top === "Climatiseur")
+            T.push(
+              "Votre climatiseur consomme le plus : un modèle inverter et une température de 24 °C réduisent la consommation."
+            );
+          if (top === "Chauffe-eau électrique")
+            T.push(
+              "Le chauffe-eau pèse beaucoup : réglez un thermostat modéré ou pensez au chauffe-eau solaire."
+            );
+          if (top === "Réfrigérateur")
+            T.push(
+              "Le réfrigérateur consomme le plus : dégivrez-le et évitez de le placer près d’une source de chaleur."
+            );
+          if (top === "Fer à repasser" || top === "Machine à laver")
+            T.push(
+              "Regroupez vos repassages et vos lessives pour limiter les utilisations."
+            );
+          if (val("q4") > 0)
+            T.push(
+              "Remplacez vos lampes classiques par des lampes LED : elles consomment jusqu’à 80 % de moins."
+            );
+          T.push(
+            "Éteignez complètement les appareils en veille quand vous ne les utilisez pas."
+          );
+        }
+        T.forEach(function (t) {
+          var li = document.createElement("li");
+          li.textContent = t;
+          tips.appendChild(li);
+        });
+        document.getElementById("res").style.display = "block";
+        document.getElementById("devis").style.display = "block";
+        document.getElementById("res").scrollIntoView({ behavior: "smooth" });
+      });
+      document.getElementById("send").addEventListener("click", function () {
+        var ok = document.getElementById("ok"),
+          c = document.getElementById("contact").value.trim();
+        ok.style.display = "block";
+        if (!c) {
+          ok.textContent =
+            "Veuillez saisir votre email ou votre numéro de téléphone.";
+          return;
+        }
+        if (!document.getElementById("accord").checked) {
+          ok.textContent =
+            "Veuillez accepter d’être contacté pour recevoir votre devis.";
+          return;
+        }
+        ok.textContent =
+          "Merci ! Votre demande est enregistrée : un conseiller EcoWatt vous contactera avec votre devis (démonstration, aucune donnée n’est envoyée).";
+      });
+    </script>
+  </body>
+</html>
